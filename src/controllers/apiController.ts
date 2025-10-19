@@ -1,5 +1,9 @@
 import { Request, Response } from "express";
 import { User } from "../models/User";
+import JWT from "jsonwebtoken";
+import dotenv from "dotenv";
+
+dotenv.config();
 
 export const ping = (req: Request, res: Response) => {
   res.json({ pong: true });
@@ -28,7 +32,13 @@ export const login = async (req: Request, res: Response) => {
 
     let user = await User.findOne({ where: { email, password } });
     if(user) {
-      return res.json({ status: true });
+      const token = JWT.sign(
+        { Id: user.id, email: user.email },
+        process.env.JWT_SECRET as string,
+        { expiresIn: '2h' }
+      )
+      
+      return res.json({ status: true, token });
     }
   }
 
