@@ -16,7 +16,14 @@ export const register = async (req: Request, res: Response) => {
     const hasUser = await User.findOne({ where: { email } });
     if (!hasUser) {
       const newUser = await User.create({ email, password });
-      return res.status(201).json({ id: newUser.id });
+
+      const token = JWT.sign(
+        { Id: newUser.id, email: newUser.email },
+        process.env.JWT_SECRET as string,
+        { expiresIn: '2h' }
+      )
+
+      return res.status(201).json({ id: newUser.id, token });
     }
 
     return res.status(400).json({ error: "E-mail já cadastrado" });
