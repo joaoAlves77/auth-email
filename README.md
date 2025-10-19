@@ -1,7 +1,3 @@
-```markdown
-# auth-email
-```
-
 # auth-email
 
 API simples para autenticação com envio de e-mail (cadastro, login e verificação por e-mail).
@@ -133,5 +129,3 @@ Abra `src/routes/api.ts` para confirmar os caminhos exatos usados no projeto.
    - Faça login e use o token para acessar `/api/me`.
 
 Dica: se você não quer configurar um SMTP real em desenvolvimento, pode usar serviços como Mailtrap ou Ethereal Email (nodemailer) para capturar e-mails de teste.
-
-# auth-email
