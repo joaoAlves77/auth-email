@@ -1,5 +1,4 @@
-import { Request, Response, NextFunction } from "express";
-import { User } from "../models/User";
+import JWT from "jsonwebtoken";
 
 export const Auth = {
   private: async (req: any, res: any, next: any) => {
@@ -7,21 +6,19 @@ export const Auth = {
 
     // Fazer verificação de auth
     if(req.headers.authorization) {
-      let hash: string = req.headers.authorization.substring(6);
-      let decoded: string = Buffer.from(hash, 'base64').toString();
-      let data: string[] = decoded.split(':');
+     const [authType, token] = req.headers.authorization.split(" ");
+     if(authType === 'Bearer') {
+        try {
+          JWT.verify(
+            token,
+            process.env.JWT_SECRET as string
+          );
 
-      if(data.length === 2) {
-        let hasUser = await User.findOne({
-          where: {
-            email: data[0],
-            password: data[1]
-          }
-        });
-        if(hasUser) {
           sucess = true;
+        } catch (err) {
+
         }
-      }
+     }
     }
 
     if(sucess) {
