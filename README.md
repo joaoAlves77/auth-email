@@ -2,133 +2,107 @@
 
 https://github.com/user-attachments/assets/020af684-6707-47d8-a42c-31e645c23749
 
+API de autenticação em Node.js e TypeScript com cadastro, login via JWT, rota protegida por middleware e um endpoint de contato que envia e-mails com Nodemailer.
 
-API simples para autenticação com envio de e-mail (cadastro, login e verificação por e-mail).
+## Tecnologias
 
-Este repositório contém um servidor Node.js/TypeScript que implementa endpoints básicos de autenticação e integração com um banco de dados PostgreSQL. Ele foi organizado em pastas para controladores, rotas, middlewares, modelos e instâncias (por exemplo, conexão com o banco).
+- Node.js + TypeScript
+- Express (com Helmet e CORS)
+- Sequelize + PostgreSQL
+- JSON Web Token (`jsonwebtoken`)
+- Nodemailer (SMTP do Mailtrap em desenvolvimento)
 
-## O que está neste projeto
+## Estrutura
 
-- `src/server.ts` - ponto de entrada do servidor.
-- `src/controllers/apiController.ts` - controladores de exemplo/rotas públicas.
-- `src/controllers/emailController.ts` - lógica relacionada a envio de e-mails e processamento de verificação.
-- `src/instances/pg.ts` - instância/cliente do PostgreSQL.
-- `src/middlewares/auth.ts` - middleware de autenticação para proteger rotas.
-- `src/models/User.ts` - modelo de usuário (tipos e mapeamento para DB).
-- `src/routes/api.ts` - definição das rotas da API.
-
-> Observação: o projeto assume que você tem um servidor SMTP (ou serviço de e-mail) configurado para envio de mensagens em desenvolvimento/produção.
+```
+src/
+├── server.ts                    # configuração do Express e inicialização do servidor
+├── routes/api.ts                # definição das rotas
+├── controllers/
+│   ├── apiController.ts         # cadastro, login e listagem de usuários
+│   └── emailController.ts       # envio de e-mail do formulário de contato
+├── middlewares/auth.ts          # valida o token JWT (Bearer) nas rotas privadas
+├── models/User.ts               # modelo Sequelize da tabela users
+└── instances/pg.ts              # conexão com o PostgreSQL
+```
 
 ## Requisitos
 
-- Node.js
-- npm
-- PostgreSQL disponível e uma database criada
+- Node.js 20.6 ou superior (o script `dev` usa `--env-file`)
+- PostgreSQL rodando, com um banco criado
+- Uma conta no [Mailtrap](https://mailtrap.io) (ou outro SMTP) para testar o envio de e-mails
 
-## Variáveis de ambiente
+## Configuração
 
-Crie um arquivo `.env` na raiz do projeto com as seguintes variáveis (exemplo):
+1. Clone e instale as dependências:
 
-```
-PORT = 4000
-
-PG_DB=auths
-PG_USER=postgres
-PG_PASSWORD=*****
-PG_PORT=5432
-
-JWT_SECRET=****
-```
-
-Adapte os valores conforme seu ambiente.
-
-## Instalação
-
-1. Clone o repositório:
-
-```
+```bash
 git clone https://github.com/joaoAlves77/auth-email.git
 cd auth-email
-```
-
-2. Instale dependências:
-
-Usando npm:
-
-```
 npm install
 ```
 
-3. Configure o `.env` conforme mostrado na seção anterior.
+2. Copie o `.env.example` para `.env` e preencha:
 
-4. Prepare o banco de dados:
+```env
+PORT=4000
 
-- Execute suas migrations (se houver) ou crie as tabelas necessárias manualmente. O projeto contém um modelo `User` em `src/models/User.ts` que mostra os campos esperados (por exemplo: id, email, senha, isVerified, verificationToken, createdAt).
+PG_DB=auths
+PG_USER=postgres
+PG_PASSWORD=sua_senha
+PG_PORT=5432
 
-Se não houver migrations, crie a tabela básica de usuários manualmente (exemplo SQL):
+JWT_SECRET=uma_chave_secreta
+```
+
+3. Crie a tabela de usuários:
 
 ```sql
 CREATE TABLE users (
-	id SERIAL PRIMARY KEY,
-	email VARCHAR(255) UNIQUE NOT NULL,
-	password VARCHAR(255) NOT NULL
+  id SERIAL PRIMARY KEY,
+  email VARCHAR(255) UNIQUE NOT NULL,
+  password VARCHAR(255) NOT NULL
 );
 ```
 
-## Executando o projeto
+4. Configure o SMTP em `src/controllers/emailController.ts` (host, porta, usuário e senha da sua inbox do Mailtrap).
 
-Para rodar em modo de desenvolvimento (com ts-node/ts-node-dev, se configurado):
+5. Rode o servidor:
 
-Usando npm (script `dev` caso exista):
-
-```
+```bash
 npm run dev
 ```
 
-O servidor por padrão ficará disponível em `http://localhost:4000`.
+O servidor sobe em `http://localhost:4000` (ou na porta definida em `PORT`).
 
-## Endpoints principais
+## Endpoints
 
-Os nomes exatos das rotas dependem de `src/routes/api.ts` mas, tipicamente, você encontrará endpoints como:
+Base: `http://localhost:4000`
 
-- POST /register - criar novo usuário (body: { email, password })
-- POST /login - autenticar usuário (body: { email, password })
-- POST /contato - enviar mensagem de contato (body: { from, subject, email })
-- GET /list - listar usuários cadastrados
+> O servidor lê o corpo das requisições como **x-www-form-urlencoded**. No Postman, use Body → `x-www-form-urlencoded`.
 
-Abra `src/routes/api.ts` para confirmar os caminhos exatos usados no projeto.
+| Método | Rota | Body | Auth | Resposta |
+|---|---|---|---|---|
+| GET | `/ping` | | | `{ "pong": true }` |
+| POST | `/register` | `email`, `password` | | `201 { id, token }` |
+| POST | `/login` | `email`, `password` | | `{ status: true, token }` ou `{ status: false }` |
+| GET | `/list` | | Bearer token | `{ list: [emails] }` |
+| POST | `/contato` | `from`, `subject`, `email` | | `{ sucess: true }` |
 
-## Testes manuais com Postman
+- `/register` retorna `400` se o e-mail já existir ou se faltar e-mail/senha.
+- O token JWT expira em 2 horas.
+- `/list` retorna `401 { error: "Não autorizado" }` sem um token válido no header `Authorization: Bearer <token>`.
+- `/contato` envia um e-mail com o assunto (`subject`) e a mensagem (`email`) recebidos, com `replyTo` apontando para o endereço em `from`. Com o Mailtrap, o e-mail aparece na sua inbox de teste.
 
-1. Abra o Postman.
-2. Crie uma nova coleção (por exemplo: `auth-email`).
-3. Adicione as seguintes requisições:
+## Testando no Postman
 
-- Cadastro (Register)
+1. `POST /register` com `email` e `password` → guarde o `token`.
+2. `POST /login` com as mesmas credenciais → recebe um novo `token`.
+3. `GET /list` com o header `Authorization: Bearer <token>` → lista os e-mails cadastrados.
+4. `POST /contato` com `from`, `subject` e `email` → confira o e-mail na inbox do Mailtrap.
 
-  - Método: POST
-  - URL: http://localhost:3000/api/register
-  - Body (JSON):
-    {
-    "email": "usuario@example.com",
-    "password": "senha123"
-    }
+## Próximos passos
 
-- Login
-
-  - Método: POST
-  - URL: http://localhost:3000/api/login
-  - Body (JSON):
-    {
-    "email": "usuario@example.com",
-    "password": "senha123"
-    }
-  - Resposta esperada: um JWT ou similar (token) que você deve copiar para autorizar requisições protegidas.
-
-4. Teste o fluxo completo:
-   - Registre o usuário.
-   - Verifique se o servidor tentou enviar o e-mail (logs ou caixa de entrada configurada).
-   - Use o token de verificação para acessar o endpoint de verificação.
-   - Faça login e use o token para acessar `/api/me`.
-
-Dica: se você não quer configurar um SMTP real em desenvolvimento, pode usar serviços como Mailtrap ou Ethereal Email (nodemailer) para capturar e-mails de teste.
+- Criptografar as senhas com bcrypt (hoje são salvas e comparadas em texto puro)
+- Mover as credenciais do SMTP para variáveis de ambiente
+- Adicionar validação dos dados de entrada e testes automatizados
