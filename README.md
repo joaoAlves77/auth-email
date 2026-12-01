@@ -1,5 +1,8 @@
 # auth-email
 
+https://github.com/user-attachments/assets/020af684-6707-47d8-a42c-31e645c23749
+
+
 API simples para autenticação com envio de e-mail (cadastro, login e verificação por e-mail).
 
 Este repositório contém um servidor Node.js/TypeScript que implementa endpoints básicos de autenticação e integração com um banco de dados PostgreSQL. Ele foi organizado em pastas para controladores, rotas, middlewares, modelos e instâncias (por exemplo, conexão com o banco).
