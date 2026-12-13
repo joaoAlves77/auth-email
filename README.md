@@ -106,3 +106,4 @@ Base: `http://localhost:4000`
 - Criptografar as senhas com bcrypt (hoje são salvas e comparadas em texto puro)
 - Mover as credenciais do SMTP para variáveis de ambiente
 - Adicionar validação dos dados de entrada e testes automatizados
+- One
